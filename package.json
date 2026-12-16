@@ -1,6 +1,6 @@
 {
   "name": "@breey05/dsh-balance-widget",
-  "version": "1.4.11",
+  "version": "1.4.13",
   "scripts": {
     "test": "node switching.test.mjs"
   },
@@ -46,7 +46,7 @@
     "usage"
   ],
   "engines": {
-    "dsh": ">=0.2.1-rc.2 <0.3.0"
+    "dsh": ">=0.2.1-rc.2 <0.3.0 || ^0.3.0-rc.2"
   },
   "dsh": {
     "bundle": {

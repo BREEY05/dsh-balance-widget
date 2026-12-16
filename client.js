@@ -1099,14 +1099,36 @@ window.__ModuleLoader__.load({
      * dock cell, and the popover is positioned with fixed coordinates so no ancestor clipping
      * affects it.
      */
+    /**
+     * Read the default provider from the model catalog. DSH 0.3 moved `modelCatalog` from
+     * `remote.session` to `remote.models.catalog()`; `ctx.get` lets us detect that namespace
+     * without declaring it in `inject` (which would break older 0.2 hosts that have no such
+     * Remote namespace).
+     */
+    function readDefaultProvider(ctx) {
+      try {
+        const models = ctx.get?.('remote.models');
+        if (models !== undefined && typeof models.catalog === 'function') {
+          return Promise.resolve(models.catalog()).then((result) => (result?.ok ? result.value?.default?.provider : undefined));
+        }
+      } catch {}
+      try {
+        const session = ctx.get?.('remote.session') ?? ctx.remote?.session;
+        if (session !== undefined && typeof session.modelCatalog === 'function') {
+          return Promise.resolve(session.modelCatalog()).then((result) => (result?.ok ? result.value?.default?.provider : undefined));
+        }
+      } catch {}
+      return Promise.resolve(undefined);
+    }
+
     function makeWidget(ctx) {
       function ApiBalanceWidget(props) {
         const selection = props.useProjection('modelSelection', (value) => value?.next);
         const [defaultProvider, setDefaultProvider] = React.useState(undefined);
         React.useEffect(() => {
           let active = true;
-          ctx.remote.session.modelCatalog().then((result) => {
-            if (active && result.ok) setDefaultProvider(result.value.default?.provider);
+          readDefaultProvider(ctx).then((provider) => {
+            if (active && provider !== undefined) setDefaultProvider(provider);
           }).catch(() => {});
           return () => { active = false; };
         }, []);
@@ -1468,5 +1490,4 @@ window.__ModuleLoader__.load({
     return { inject: ['slots', 'locale', 'remote', 'remote.account', 'remote.session'], apply };
   },
 });
-
 

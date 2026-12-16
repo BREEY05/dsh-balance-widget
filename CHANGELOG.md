@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.4.13
+
+- Fix: after upgrading to DSH `0.3.0-rc.2`, the balance pill disappeared from the composer. The
+  client read the default provider through `remote.session.modelCatalog()`, which 0.3 moved to
+  `remote.models.catalog()`; the missing method threw while mounting the slot entry. Read the
+  catalog through `ctx.get` and fall back to the legacy method, keeping 0.2 compatibility.
+
+## 1.4.12
+
+- Support DSH `0.3.0-rc.2` and later `0.3.x` releases so the linked plugin remains eligible after the runtime upgrade.
+
 ## 1.4.11
 
 - Recover when consecutive messages arrive before the next billing sample. When no pre-send baseline exists, label only the observed change as partial.

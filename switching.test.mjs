@@ -10,7 +10,7 @@ let api;
 let source = fs.readFileSync(new URL('./client.js', import.meta.url), 'utf8');
 source = source.replace(
   "return { inject: ['slots'",
-  "window.testApi = { createStore, makeWidget, PROVIDERS, panelPlacement, normalizeCost }; return { inject: ['slots'",
+  "window.testApi = { createStore, makeWidget, PROVIDERS, panelPlacement, normalizeCost, readDefaultProvider }; return { inject: ['slots'",
 );
 const storage = () => {
   const m = new Map();
@@ -546,4 +546,33 @@ assert.deepEqual(unpublished, [], 'renderer reads snapshot fields build() never 
 globalThis.fetch = realFetch;
 fs.rmSync(dir, { recursive: true, force: true });
 
-console.log('PASS: provider routes, wallet total, renamed provider ids, official DeepSeek wallet, generic discovery, profile parsing, isolated counters, disposed response, host balance sources, billed conversation cost, session token fold, snapshot field contract');
+// DSH 0.3 moved the model catalog from remote.session.modelCatalog() to remote.models.catalog().
+// Resolve it through ctx.get so the client still mounts on both 0.2 and 0.3 without throwing.
+assert.equal(
+  await api.readDefaultProvider({
+    get: (name) => name === 'remote.models'
+      ? { catalog: async () => ({ ok: true, value: { default: { provider: 'deepseek-account' } } }) }
+      : undefined,
+    remote: {},
+  }),
+  'deepseek-account',
+);
+assert.equal(
+  await api.readDefaultProvider({
+    get: (name) => name === 'remote.session'
+      ? { modelCatalog: async () => ({ ok: true, value: { default: { provider: 'legacy' } } }) }
+      : undefined,
+    remote: {},
+  }),
+  'legacy',
+);
+assert.equal(
+  await api.readDefaultProvider({
+    get: () => undefined,
+    remote: { session: { modelCatalog: async () => ({ ok: true, value: { default: { provider: 'session' } } }) } },
+  }),
+  'session',
+);
+assert.equal(await api.readDefaultProvider({ get: () => undefined, remote: { session: {} } }), undefined);
+
+console.log('PASS: provider routes, wallet total, renamed provider ids, official DeepSeek wallet, generic discovery, profile parsing, isolated counters, disposed response, host balance sources, billed conversation cost, session token fold, snapshot field contract, DSH 0.2/0.3 model catalog');
